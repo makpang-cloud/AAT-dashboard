@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAT Production Dashboard 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg:        #0B0F1A;
+  --surface:   #131929;
+  --card:      #1A2235;
+  --border:    #252E45;
+  --text:      #E2E8F0;
+  --text-dim:  #94A3B8;
+  --muted:     #64748B;
+  /* JPH palette */
+  --p703:      #3B82F6;
+  --p703n:     #93C5FD;
+  --u704:      #22C55E;
+  --u704n:     #86EFAC;
+  --alert:     #EF4444;
+  --alert-bg:  #3B0D0D;
+  /* BMPR palette */
+  --accent:    #58A6FF;
+  --green:     #3FB950;
+  --orange:    #F0883E;
+  --red:       #F85149;
+  --purple:    #BC8CFF;
+  --yellow:    #E3B341;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Sans Thai', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── TOP HEADER ── */
+.top-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--u704);
+  box-shadow: 0 0 8px var(--u704);
+  animation: pulse 2s infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.brand-name { font-size: 16px; font-weight: 700; }
+.brand-sub  { font-size: 11px; color: var(--muted); }
+.top-meta   { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); text-align: right; line-height: 1.9; }
+
+/* ── TAB NAV ── */
+.tab-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 32px;
+  position: sticky;
+  top: 57px;
+  z-index: 100;
+}
+.tab-nav-btn {
+  padding: 14px 24px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .18s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.tab-nav-btn:hover { color: var(--text); }
+.tab-nav-btn.active-jph  { color: var(--p703); border-bottom-color: var(--p703); }
+.tab-nav-btn.active-bmpr { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-nav-btn.active-frt  { color: var(--orange); border-bottom-color: var(--orange); }
+.tab-icon { font-size: 15px; }
+.tab-badge {
+  font-size: 9px; font-weight: 700; letter-spacing: .06em;
+  padding: 1px 6px; border-radius: 3px; text-transform: uppercase;
+}
+.tab-badge-jph  { background: rgba(59,130,246,.15); color: var(--p703); }
+.tab-badge-bmpr { background: rgba(88,166,255,.15); color: var(--accent); }
+.tab-badge-frt  { background: rgba(240,136,62,.15); color: var(--orange); }
+
+/* ── PAGES ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── SHARED SECTION LABEL ── */
+.sec-hdr {
+  font-size: 11px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+  margin: 28px 0 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-hdr::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ── SHARED CARD ── */
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px 16px;
+  margin-bottom: 18px;
+}
+canvas { display: block; }
+
+/* ── SHARED GRID ── */
+.two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.two-col-r { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th {
+  background: var(--surface); color: var(--text-dim);
+  font-weight: 700; font-size: 10px; letter-spacing: .06em;
+  text-transform: uppercase; padding: 8px 10px;
+  position: sticky; top: 0; z-index: 2;
+  border-bottom: 1px solid var(--border); text-align: center;
+}
+td { padding: 6px 10px; border-bottom: 1px solid rgba(37,46,69,.7); text-align: center; }
+td.left { text-align: left; }
+tr:hover td { background: rgba(255,255,255,.025); }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ── JPH PAGE ── */
+.jph-main { max-width: 1400px; margin: 0 auto; padding: 24px 24px 60px; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 28px; }
+.kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; }
+.kpi-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.kpi-value { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; }
+.kpi-sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.kpi.alert { border-color: var(--alert); background: var(--alert-bg); }
+.kpi.alert .kpi-value { color: var(--alert); }
+.kpi.p703  .kpi-value { color: var(--p703); }
+.kpi.u704  .kpi-value { color: var(--u704); }
+
+.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-btn {
+  padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--card);
+  color: var(--text-dim); cursor: pointer; transition: all .18s; font-family: inherit;
+}
+.filter-btn:hover { border-color: var(--muted); color: var(--text); }
+.filter-btn.active-p703 { border-color: var(--p703); background: rgba(59,130,246,.15); color: var(--p703); }
+.filter-btn.active-u704 { border-color: var(--u704); background: rgba(34,197,94,.15); color: var(--u704); }
+.filter-btn.active-all  { border-color: var(--text-dim); background: rgba(148,163,184,.1); color: var(--text); }
+.thresh-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--alert-bg); border: 1px solid var(--alert);
+  border-radius: 20px; padding: 3px 12px;
+  font-size: 11px; font-weight: 700; color: var(--alert);
+  font-family: 'IBM Plex Mono', monospace; margin-left: auto;
+}
+.chart-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; gap: 12px; }
+.chart-title  { font-size: 14px; font-weight: 600; }
+.chart-desc   { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.legend-row   { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend-item  { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+.legend-dot   { width: 8px; height: 8px; border-radius: 50%; flex-shrink:0; }
+
+.month-strip  { display: flex; gap: 6px; flex-wrap: wrap; }
+.month-badge  {
+  padding: 3px 11px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--border); background: var(--surface);
+  cursor: pointer; color: var(--muted); transition: all .15s;
+}
+.month-badge.active { border-color: var(--p703); background: rgba(59,130,246,.1); color: var(--p703); }
+
+.val-red    { background: var(--alert-bg); color: var(--alert); font-weight: 700; font-family: 'IBM Plex Mono', monospace; border-radius: 4px; padding: 2px 6px; }
+.val-normal { font-family: 'IBM Plex Mono', monospace; color: var(--text); }
+.val-null   { color: var(--border); font-size: 10px; }
+
+/* ── BMPR PAGE ── */
+.bmpr-main { max-width: 1440px; margin: 0 auto; padding: 24px 24px 60px; }
+
+.bmpr-header-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.bmpr-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.b-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  padding: 3px 10px; border-radius: 4px; text-transform: uppercase;
+}
+.b-u704  { background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.3); color: var(--accent); }
+.b-bmpr  { background: rgba(63,185,80,.1);   border: 1px solid rgba(63,185,80,.3);  color: var(--green); }
+.b-ppc   { background: rgba(240,136,62,.1);  border: 1px solid rgba(240,136,62,.3); color: var(--orange); }
+.bmpr-title { font-size: 16px; font-weight: 700; margin-top: 6px; }
+.bmpr-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.bmpr-kpis  { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); text-align: right; line-height: 2; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 24px; }
+.kpib { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.kpib-label { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.kpib-val   { font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; }
+.kpib-sub   { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.kpib.blue   .kpib-val { color: var(--accent); }
+.kpib.green  .kpib-val { color: var(--green); }
+.kpib.orange .kpib-val { color: var(--orange); }
+.kpib.red    .kpib-val { color: var(--red); }
+.kpib.purple .kpib-val { color: var(--purple); }
+
+.card-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 12px; }
+.card-title { font-size: 14px; font-weight: 600; }
+.card-desc  { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.li-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.li { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+.ld { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+.tab-bar { display: flex; gap: 4px; }
+.tab {
+  padding: 4px 12px; border-radius: 5px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); cursor: pointer; font-family: inherit; transition: all .15s;
+}
+.tab.active { background: rgba(88,166,255,.12); border-color: var(--accent); color: var(--accent); }
+
+.tag { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 10px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+.tag-aat   { background: rgba(88,166,255,.15); color: var(--accent); }
+.tag-hpuda { background: rgba(63,185,80,.15);  color: var(--green); }
+.tag-pos { color: var(--green); font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+.tag-neg { color: var(--red);   font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+
+.cap-wrap { height: 5px; background: rgba(45,55,72,.8); border-radius: 3px; margin-top: 3px; }
+.cap-bar  { height: 5px; border-radius: 3px; }
+
+/* ── FOOTER ── */
+footer { text-align: center; padding: 20px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); }
+
+@media (max-width: 900px) {
+  .kpi-row, .kpi-grid { grid-template-columns: repeat(2,1fr); }
+  .two-col, .two-col-r { grid-template-columns: 1fr; }
+  .top-bar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
+  .tab-nav { padding: 0 12px; top: 90px; overflow-x: auto; }
+  .jph-main, .bmpr-main { padding: 16px 12px 40px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TOP BAR ══ -->
+<div class="top-bar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <div>
+      <div class="brand-name">AAT Production Dashboard 2026</div>
+      <div class="brand-sub">CBU Truck Line · GRBNA · Real-time Production Intelligence</div>
+    </div>
+  </div>
+  <div class="top-meta">
+    JPH Threshold: <span style="color:var(--alert);font-weight:700">≥ 23</span> &nbsp;|&nbsp; 8.08 hrs/shift<br>
+    BMPR APPC: <span style="color:var(--accent);font-weight:700">2,008</span> &nbsp;|&nbsp; MPPC: <span style="color:var(--green);font-weight:700">2,192</span>
+  </div>
+</div>
+
+<!-- ══ TAB NAV ══ -->
+<nav class="tab-nav">
+  <button class="tab-nav-btn active-jph" id="btnJph" onclick="switchTab('jph')">
+    <span class="tab-icon">📊</span>
+    JPH Analysis — CBU AAT 2026
+    <span class="tab-badge tab-badge-jph">Jan–Jul · 112 Days</span>
+  </button>
+  <button class="tab-nav-btn" id="btnBmpr" onclick="switchTab('bmpr')">
+    <span class="tab-icon">🔩</span>
+    BMPR ASY RR — U704
+    <span class="tab-badge tab-badge-bmpr">PPC Q2 · 24 Weeks</span>
+  </button>
+  <button class="tab-nav-btn" id="btnFrt" onclick="switchTab('frt')">
+    <span class="tab-icon">🔧</span>
+    BMPR ASY FRT — U704
+    <span class="tab-badge tab-badge-frt">PPC Q2 · 21 Weeks</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════ -->
+<!-- PAGE 1 · JPH Dashboard                -->
+<!-- ══════════════════════════════════════ -->
+<div class="page active" id="page-jph">
+<div class="jph-main">
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="sec-hdr">Daily JPH Trend — 6 Months</div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active-all" onclick="setFilter('all',this)">All Series</button>
+    <button class="filter-btn" onclick="setFilter('p703',this)">P703 Only</button>
+    <button class="filter-btn" onclick="setFilter('u704',this)">U704 Only</button>
+    <button class="filter-btn" onclick="setFilter('day',this)">Day Shift</button>
+    <button class="filter-btn" onclick="setFilter('night',this)">Night Shift</button>
+    <span class="thresh-badge">⚠ ≥ 23 JPH</span>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Daily JPH — ทุกวัน Production (Jan–Jul 2026)</div>
+        <div class="chart-desc">เส้นแสดงค่า JPH รายวัน · จุดแดง & เส้นประ = Alert ≥ 23 JPH</div>
+      </div>
+      <div class="legend-row" id="trendLegend"></div>
+    </div>
+    <canvas id="trendChart" height="90"></canvas>
+  </div>
+
+  <div class="sec-hdr">Monthly Average JPH</div>
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">P703 — เฉลี่ยรายเดือน</div><div class="chart-desc">Day vs Night shift</div></div>
+      </div>
+      <canvas id="p703MonthChart" height="160"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">U704 — เฉลี่ยรายเดือน</div><div class="chart-desc">Day vs Night shift</div></div>
+      </div>
+      <canvas id="u704MonthChart" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-hdr">Alert Days — JPH ≥ 23</div>
+  <div class="chart-card">
+    <div class="chart-header">
+      <div><div class="chart-title">จำนวนวัน JPH ≥ 23 แยกตามเดือนและ Model</div><div class="chart-desc">แท่งนับวัน production ที่ถึงระดับ alert</div></div>
+    </div>
+    <canvas id="alertChart" height="80"></canvas>
+  </div>
+
+  <div class="sec-hdr">Daily Data Table</div>
+  <div class="chart-card" style="padding-bottom:10px">
+    <div class="chart-header" style="margin-bottom:12px">
+      <div><div class="chart-title">ตาราง Daily JPH รายวัน</div><div class="chart-desc">เซลล์สีแดง = JPH ≥ 23</div></div>
+      <div class="month-strip" id="monthStrip"></div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          <th style="color:var(--p703)">P703 Day</th>
+          <th style="color:var(--p703n)">P703 Night</th>
+          <th style="color:var(--u704)">U704 Day</th>
+          <th style="color:var(--u704n)">U704 Night</th>
+        </tr></thead>
+        <tbody id="jphTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div><!-- /page-jph -->
+
+
+<!-- ══════════════════════════════════════ -->
+<!-- PAGE 2 · BMPR ASY RR Dashboard        -->
+<!-- ══════════════════════════════════════ -->
+<div class="page" id="page-bmpr">
+<div class="bmpr-main">
+
+  <div class="bmpr-header-card">
+    <div>
+      <div class="bmpr-badges">
+        <span class="b-badge b-u704">U704</span>
+        <span class="b-badge b-bmpr">BMPR ASY RR</span>
+        <span class="b-badge b-ppc">PPC Q2 2026</span>
+      </div>
+      <div class="bmpr-title">TSPT4 Capacity Review — BMPR ASY RR (U704)</div>
+      <div class="bmpr-sub">AAT (GRBNA) · FTM (HPUDA) · Part No. N1VB17775 · Eff. 01-Apr-2026</div>
+    </div>
+    <div class="bmpr-kpis">
+      24 Weeks &nbsp;|&nbsp; 22 Jun – 30 Nov 2026<br>
+      APPC: <span style="color:var(--accent);font-weight:700">2,008</span> &nbsp;|&nbsp; MPPC: <span style="color:var(--green);font-weight:700">2,192</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="sec-hdr">Volume per Week</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Volume per Week — AAT vs FTM(HPUDA)</div>
+        <div class="card-desc">จำนวนชิ้นต่อสัปดาห์ · เส้นประ = APPC / MPPC Target</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#58A6FF"></div>AAT</div>
+        <div class="li"><div class="ld" style="background:#3FB950"></div>HPUDA</div>
+        <div class="li"><div class="ld" style="background:#58A6FF;opacity:.4;border:1px dashed #58A6FF"></div>APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950;opacity:.4;border:1px dashed #3FB950"></div>MPPC</div>
+      </div>
+    </div>
+    <canvas id="volWeekChart" height="65"></canvas>
+  </div>
+
+  <div class="two-col-r">
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">JPH รายสัปดาห์</div><div class="card-desc">Vol/Week ÷ 5 ÷ 16.16 hrs · แดง = ≥ 23</div></div>
+        <div class="li-row">
+          <div class="li"><div class="ld" style="background:#BC8CFF"></div>JPH</div>
+          <div class="li"><div class="ld" style="background:#F85149"></div>≥23</div>
+        </div>
+      </div>
+      <canvas id="jphChart" height="140"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">Volume per Day</div><div class="card-desc">VPD/5 vs VPD/6</div></div>
+        <div class="li-row">
+          <div class="li"><div class="ld" style="background:#F0883E"></div>÷5</div>
+          <div class="li"><div class="ld" style="background:#E3B341"></div>÷6</div>
+        </div>
+      </div>
+      <canvas id="vpdChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-hdr">Capacity Gap Analysis</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Diff per Week — vs APPC & MPPC</div>
+        <div class="card-desc">บวก = Buffer · ลบ = Over Capacity (แดง)</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#58A6FF"></div>Diff vs APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950"></div>Diff vs MPPC</div>
+      </div>
+    </div>
+    <canvas id="diffChart" height="65"></canvas>
+  </div>
+
+  <div class="sec-hdr">Part Suffix Breakdown</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div><div class="card-title">Volume by Part Suffix (Stacked) — Top 10</div><div class="card-desc">สัดส่วน Volume แต่ละ Part Suffix รายสัปดาห์</div></div>
+      <div class="tab-bar" id="suffixTab">
+        <button class="tab active" onclick="setSuffixMode('sum',this)">Total</button>
+        <button class="tab" onclick="setSuffixMode('aat',this)">AAT</button>
+        <button class="tab" onclick="setSuffixMode('hpuda',this)">HPUDA</button>
+      </div>
+    </div>
+    <canvas id="suffixChart" height="70"></canvas>
+  </div>
+
+  <div class="sec-hdr">Weekly Summary Table</div>
+  <div class="chart-card" style="padding-bottom:8px">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Week</th>
+          <th style="color:var(--accent)">Vol Sum</th>
+          <th style="color:var(--accent)">AAT</th>
+          <th style="color:var(--green)">HPUDA</th>
+          <th style="color:var(--purple)">JPH</th>
+          <th>VPD/5</th>
+          <th>VPD/6</th>
+          <th style="color:var(--accent)">Δ APPC</th>
+          <th style="color:var(--green)">Δ MPPC</th>
+          <th>Util%</th>
+        </tr></thead>
+        <tbody id="bmprTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div><!-- /page-bmpr -->
+
+
+<!-- ══════════════════════════════════════ -->
+<!-- PAGE 3 · BMPR ASY FRT Dashboard       -->
+<!-- ══════════════════════════════════════ -->
+<div class="page" id="page-frt">
+<div class="bmpr-main">
+
+  <div class="bmpr-header-card">
+    <div>
+      <div class="bmpr-badges">
+        <span class="b-badge b-u704">U704</span>
+        <span class="b-badge" style="background:rgba(240,136,62,.1);border:1px solid rgba(240,136,62,.3);color:var(--orange)">BMPR ASY FRT</span>
+        <span class="b-badge b-ppc">PPC Q2 2026</span>
+      </div>
+      <div class="bmpr-title">TSPT4 Capacity Review — BMPR ASY FRT (U704)</div>
+      <div class="bmpr-sub">AAT (GRBNA) · FTM (GBL9A, HPUDA) · FSST · Part No. N1VB17757 · Eff. 01-Apr-2026</div>
+    </div>
+    <div class="bmpr-kpis">
+      21 Weeks &nbsp;|&nbsp; 22 Jun – 09 Nov 2026<br>
+      APPC: <span style="color:var(--orange);font-weight:700">2,056</span> &nbsp;|&nbsp; MPPC: <span style="color:var(--green);font-weight:700">2,242</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="kpiGridFrt"></div>
+
+  <div class="sec-hdr">Volume per Week</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Volume per Week — AAT + Others</div>
+        <div class="card-desc">จำนวนชิ้นต่อสัปดาห์ · เส้นประ = APPC / MPPC Target</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#F0883E"></div>AAT</div>
+        <div class="li"><div class="ld" style="background:#E3B341"></div>Others</div>
+        <div class="li"><div class="ld" style="background:#F0883E;opacity:.4;border:1px dashed #F0883E"></div>APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950;opacity:.4;border:1px dashed #3FB950"></div>MPPC</div>
+      </div>
+    </div>
+    <canvas id="frtVolChart" height="65"></canvas>
+  </div>
+
+  <div class="two-col-r">
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">JPH รายสัปดาห์</div><div class="card-desc">แดง = ≥ 23 JPH</div></div>
+        <div class="li-row">
+          <div class="li"><div class="ld" style="background:#BC8CFF"></div>JPH</div>
+          <div class="li"><div class="ld" style="background:#F85149"></div>≥23</div>
+        </div>
+      </div>
+      <canvas id="frtJphChart" height="140"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">Volume per Day</div><div class="card-desc">VPD/5 vs VPD/6</div></div>
+        <div class="li-row">
+          <div class="li"><div class="ld" style="background:#F0883E"></div>÷5</div>
+          <div class="li"><div class="ld" style="background:#E3B341"></div>÷6</div>
+        </div>
+      </div>
+      <canvas id="frtVpdChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-hdr">Capacity Gap Analysis</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Diff per Week — vs APPC & MPPC</div>
+        <div class="card-desc">บวก = Buffer · ลบ = Over Capacity (แดง)</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#F0883E"></div>Diff vs APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950"></div>Diff vs MPPC</div>
+      </div>
+    </div>
+    <canvas id="frtDiffChart" height="65"></canvas>
+  </div>
+
+  <div class="sec-hdr">Part Suffix Breakdown</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div><div class="card-title">Volume by Part Suffix (Stacked) — Top 10</div><div class="card-desc">สัดส่วน Volume แต่ละ Part Suffix รายสัปดาห์</div></div>
+    </div>
+    <canvas id="frtSuffixChart" height="70"></canvas>
+  </div>
+
+  <div class="sec-hdr">Weekly Summary Table</div>
+  <div class="chart-card" style="padding-bottom:8px">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Week</th>
+          <th style="color:var(--orange)">Vol Sum</th>
+          <th style="color:var(--orange)">AAT</th>
+          <th style="color:var(--yellow)">Others</th>
+          <th style="color:var(--purple)">JPH</th>
+          <th>VPD/5</th>
+          <th>VPD/6</th>
+          <th style="color:var(--orange)">Δ APPC</th>
+          <th style="color:var(--green)">Δ MPPC</th>
+          <th>Util%</th>
+        </tr></thead>
+        <tbody id="frtTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div><!-- /page-frt -->
+
+<!-- ══════════════════════════════════════ -->
+<!-- PAGE 3 · BMPR ASY FRT Dashboard       -->
+<!-- ══════════════════════════════════════ -->
+<div class="page" id="page-frt">
+<div class="bmpr-main">
+
+  <div class="bmpr-header-card">
+    <div>
+      <div class="bmpr-badges">
+        <span class="b-badge b-u704">U704</span>
+        <span class="b-badge" style="background:rgba(240,136,62,.1);border:1px solid rgba(240,136,62,.3);color:#F0883E">BMPR ASY FRT</span>
+        <span class="b-badge b-ppc">PPC Q2 2026</span>
+      </div>
+      <div class="bmpr-title">TSPT4 Capacity Review — BMPR ASY FRT (U704)</div>
+      <div class="bmpr-sub">AAT (GRBNA) · FTM (GBL9A, HPUDA) · FSST · Part No. N1VB17757 · Eff. 01-Apr-2026</div>
+    </div>
+    <div class="bmpr-kpis">
+      31 Weeks &nbsp;|&nbsp; 22 Jun 2026 – 18 Jan 2027<br>
+      APPC: <span style="color:var(--accent);font-weight:700">2,056</span> &nbsp;|&nbsp; MPPC: <span style="color:var(--green);font-weight:700">2,242</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="kpiFrtGrid"></div>
+
+  <div class="sec-hdr">Volume per Week</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Volume per Week — AAT vs FTM(HPUDA)</div>
+        <div class="card-desc">จำนวนชิ้นต่อสัปดาห์ · เส้นประ = APPC / MPPC Target</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#58A6FF"></div>AAT</div>
+        <div class="li"><div class="ld" style="background:#F0883E"></div>HPUDA</div>
+        <div class="li"><div class="ld" style="background:#58A6FF;opacity:.4"></div>APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950;opacity:.4"></div>MPPC</div>
+      </div>
+    </div>
+    <canvas id="frtVolChart" height="65"></canvas>
+  </div>
+
+  <div class="two-col-r">
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">JPH รายสัปดาห์</div><div class="card-desc">แดง = ≥ 23 JPH</div></div>
+      </div>
+      <canvas id="frtJphChart" height="140"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="card-hdr">
+        <div><div class="card-title">Volume per Day</div><div class="card-desc">VPD/5 vs VPD/6</div></div>
+      </div>
+      <canvas id="frtVpdChart" height="140"></canvas>
+    </div>
+  </div>
+
+  <div class="sec-hdr">Capacity Gap Analysis</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">Diff per Week — vs APPC & MPPC</div>
+        <div class="card-desc">บวก = Buffer · ลบ = Over Capacity (แดง)</div>
+      </div>
+      <div class="li-row">
+        <div class="li"><div class="ld" style="background:#58A6FF"></div>Δ APPC</div>
+        <div class="li"><div class="ld" style="background:#3FB950"></div>Δ MPPC</div>
+      </div>
+    </div>
+    <canvas id="frtDiffChart" height="65"></canvas>
+  </div>
+
+  <div class="sec-hdr">Part Suffix Breakdown</div>
+  <div class="chart-card">
+    <div class="card-hdr">
+      <div><div class="card-title">Volume by Part Suffix (Stacked) — Top 10</div><div class="card-desc">สัดส่วน Volume แต่ละ Part Suffix รายสัปดาห์</div></div>
+      <div class="tab-bar" id="frtSuffixTab">
+        <button class="tab active" onclick="setFrtSuffixMode('sum',this)">Total</button>
+        <button class="tab" onclick="setFrtSuffixMode('aat',this)">AAT</button>
+        <button class="tab" onclick="setFrtSuffixMode('hpuda',this)">HPUDA</button>
+      </div>
+    </div>
+    <canvas id="frtSuffixChart" height="70"></canvas>
+  </div>
+
+  <div class="sec-hdr">Weekly Summary Table</div>
+  <div class="chart-card" style="padding-bottom:8px">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Week</th>
+          <th style="color:var(--accent)">Vol Sum</th>
+          <th style="color:var(--accent)">AAT</th>
+          <th style="color:#F0883E">HPUDA</th>
+          <th style="color:var(--purple)">JPH</th>
+          <th>VPD/5</th>
+          <th>VPD/6</th>
+          <th style="color:var(--accent)">Δ APPC</th>
+          <th style="color:var(--green)">Δ MPPC</th>
+          <th>Util%</th>
+        </tr></thead>
+        <tbody id="frtTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div><!-- /page-frt -->
+
+<footer>AAT Production Engineering · CBU AAT 2026 (Jan–Jul) · JPH = Output ÷ 8.08 hrs · BMPR ASY RR U704 · TSPT4 Capacity Review</footer>
+
+<!-- ══════════════════════════════════════════════════════════════ -->
+<script>
+// ══════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════
+let bmprInitialized = false;
+let frtInitialized  = false;
+
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-nav-btn').forEach(b => b.className = 'tab-nav-btn');
+
+  if (tab === 'jph') {
+    document.getElementById('page-jph').classList.add('active');
+    document.getElementById('btnJph').classList.add('active-jph');
+  } else if (tab === 'bmpr') {
+    document.getElementById('page-bmpr').classList.add('active');
+    document.getElementById('btnBmpr').classList.add('active-bmpr');
+    if (!bmprInitialized) { initBmpr(); bmprInitialized = true; }
+  } else {
+    document.getElementById('page-frt').classList.add('active');
+    document.getElementById('btnFrt').style.color = '#F0883E';
+    document.getElementById('btnFrt').style.borderBottomColor = '#F0883E';
+    document.getElementById('btnFrt').style.borderBottom = '2px solid #F0883E';
+    if (!frtInitialized) { initFrt(); frtInitialized = true; }
+  }
+}
+
+// ══════════════════════════════════════
+// SHARED CHART HELPERS
+// ══════════════════════════════════════
+const GC = '#252E45';
+const AC = '#64748B';
+const TT = { backgroundColor:'#1A2235', borderColor:'#252E45', borderWidth:1, titleColor:'#E2E8F0', bodyColor:'#94A3B8', padding:11 };
+
+function xAxis(mono=true) {
+  return { ticks:{ color:AC, font:{ size:10, family: mono ? 'IBM Plex Mono':'inherit' }, maxRotation:0 }, grid:{ color:GC }, border:{ color:GC } };
+}
+function yAxis(label='', max=null) {
+  return { ticks:{ color:AC, font:{ size:10 } }, grid:{ color:GC }, border:{ color:GC },
+           title:{ display:!!label, text:label, color:AC, font:{size:10} }, ...(max?{max}:{}) };
+}
+
+// ══════════════════════════════════════
+// ── PAGE 1 · JPH DATA & CHARTS ────────
+// ══════════════════════════════════════
+const THRESHOLD = 23;
+const daily = [
+  {"date":"12-Jan","P703_D":1.61,"P703_N":3.59,"U704_D":10.77,"U704_N":23.64},
+  {"date":"13-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"14-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"15-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"16-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"19-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"20-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"21-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"22-Jan","P703_D":4.33,"P703_N":4.33,"U704_D":23.14,"U704_N":23.14},
+  {"date":"23-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"26-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"27-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"28-Jan","P703_D":4.58,"P703_N":4.46,"U704_D":23.76,"U704_N":23.89},
+  {"date":"29-Jan","P703_D":4.33,"P703_N":3.84,"U704_D":24.01,"U704_N":21.29},
+  {"date":"02-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":21.66,"U704_N":21.66},
+  {"date":"03-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":21.66,"U704_N":21.66},
+  {"date":"04-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":21.66,"U704_N":21.66},
+  {"date":"05-Feb","P703_D":6.19,"P703_N":6.19,"U704_D":21.29,"U704_N":21.29},
+  {"date":"06-Feb","P703_D":6.81,"P703_N":6.68,"U704_D":21.91,"U704_N":22.03},
+  {"date":"09-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":22.28,"U704_N":22.28},
+  {"date":"10-Feb","P703_D":6.81,"P703_N":6.68,"U704_D":22.40,"U704_N":22.52},
+  {"date":"11-Feb","P703_D":6.81,"P703_N":6.81,"U704_D":22.65,"U704_N":22.65},
+  {"date":"12-Feb","P703_D":7.05,"P703_N":6.93,"U704_D":22.65,"U704_N":22.77},
+  {"date":"13-Feb","P703_D":7.05,"P703_N":6.93,"U704_D":22.65,"U704_N":22.77},
+  {"date":"16-Feb","P703_D":6.68,"P703_N":6.56,"U704_D":22.77,"U704_N":22.90},
+  {"date":"17-Feb","P703_D":6.68,"P703_N":6.56,"U704_D":22.77,"U704_N":22.90},
+  {"date":"18-Feb","P703_D":6.68,"P703_N":6.56,"U704_D":22.77,"U704_N":22.90},
+  {"date":"19-Feb","P703_D":6.68,"P703_N":6.56,"U704_D":22.77,"U704_N":22.90},
+  {"date":"20-Feb","P703_D":6.68,"P703_N":6.56,"U704_D":22.77,"U704_N":22.90},
+  {"date":"23-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":23.02,"U704_N":23.02},
+  {"date":"24-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":23.02,"U704_N":23.02},
+  {"date":"25-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":23.02,"U704_N":23.02},
+  {"date":"26-Feb","P703_D":6.68,"P703_N":6.68,"U704_D":23.02,"U704_N":23.02},
+  {"date":"27-Feb","P703_D":7.80,"P703_N":null,"U704_D":19.93,"U704_N":null},
+  {"date":"02-Mar","P703_D":6.19,"P703_N":5.07,"U704_D":27.10,"U704_N":21.04},
+  {"date":"04-Mar","P703_D":3.96,"P703_N":5.57,"U704_D":13.86,"U704_N":21.16},
+  {"date":"05-Mar","P703_D":5.07,"P703_N":6.68,"U704_D":22.52,"U704_N":21.41},
+  {"date":"06-Mar","P703_D":5.57,"P703_N":7.30,"U704_D":22.77,"U704_N":20.05},
+  {"date":"09-Mar","P703_D":6.06,"P703_N":6.31,"U704_D":21.41,"U704_N":21.78},
+  {"date":"10-Mar","P703_D":5.45,"P703_N":6.68,"U704_D":23.76,"U704_N":20.92},
+  {"date":"11-Mar","P703_D":6.06,"P703_N":6.06,"U704_D":22.90,"U704_N":24.01},
+  {"date":"12-Mar","P703_D":6.06,"P703_N":6.06,"U704_D":21.91,"U704_N":24.01},
+  {"date":"13-Mar","P703_D":6.44,"P703_N":6.93,"U704_D":23.76,"U704_N":22.90},
+  {"date":"16-Mar","P703_D":7.67,"P703_N":7.67,"U704_D":20.79,"U704_N":20.79},
+  {"date":"17-Mar","P703_D":7.67,"P703_N":7.67,"U704_D":20.79,"U704_N":20.79},
+  {"date":"18-Mar","P703_D":7.67,"P703_N":7.67,"U704_D":20.79,"U704_N":20.79},
+  {"date":"19-Mar","P703_D":7.18,"P703_N":7.30,"U704_D":20.30,"U704_N":20.17},
+  {"date":"23-Mar","P703_D":6.68,"P703_N":7.67,"U704_D":18.07,"U704_N":20.79},
+  {"date":"24-Mar","P703_D":7.67,"P703_N":7.67,"U704_D":20.79,"U704_N":20.79},
+  {"date":"25-Mar","P703_D":7.67,"P703_N":7.55,"U704_D":20.79,"U704_N":20.92},
+  {"date":"26-Mar","P703_D":7.67,"P703_N":7.55,"U704_D":20.79,"U704_N":20.92},
+  {"date":"30-Mar","P703_D":9.78,"P703_N":9.78,"U704_D":18.69,"U704_N":18.69},
+  {"date":"31-Mar","P703_D":9.78,"P703_N":3.34,"U704_D":18.69,"U704_N":15.97},
+  {"date":"01-Apr","P703_D":8.54,"P703_N":10.02,"U704_D":21.04,"U704_N":18.81},
+  {"date":"02-Apr","P703_D":8.54,"P703_N":10.27,"U704_D":16.21,"U704_N":18.81},
+  {"date":"03-Apr","P703_D":9.65,"P703_N":9.78,"U704_D":19.31,"U704_N":17.57},
+  {"date":"06-Apr","P703_D":5.94,"P703_N":9.16,"U704_D":13.00,"U704_N":20.05},
+  {"date":"07-Apr","P703_D":8.79,"P703_N":10.52,"U704_D":19.06,"U704_N":19.06},
+  {"date":"08-Apr","P703_D":11.76,"P703_N":11.76,"U704_D":17.33,"U704_N":17.33},
+  {"date":"09-Apr","P703_D":11.76,"P703_N":11.14,"U704_D":17.33,"U704_N":16.34},
+  {"date":"10-Apr","P703_D":10.40,"P703_N":10.89,"U704_D":16.21,"U704_N":15.72},
+  {"date":"19-Apr","P703_D":6.81,"P703_N":8.54,"U704_D":13.00,"U704_N":17.45},
+  {"date":"20-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"21-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"22-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"23-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"24-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"27-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.20},
+  {"date":"28-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.33},
+  {"date":"29-Apr","P703_D":8.54,"P703_N":8.66,"U704_D":17.45,"U704_N":17.20},
+  {"date":"04-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"05-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"06-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"07-May","P703_D":9.90,"P703_N":9.03,"U704_D":17.33,"U704_N":15.72},
+  {"date":"11-May","P703_D":4.08,"P703_N":9.90,"U704_D":7.05,"U704_N":17.33},
+  {"date":"12-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"13-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"14-May","P703_D":9.90,"P703_N":9.03,"U704_D":17.33,"U704_N":15.72},
+  {"date":"18-May","P703_D":4.08,"P703_N":9.90,"U704_D":7.05,"U704_N":17.33},
+  {"date":"19-May","P703_D":9.90,"P703_N":9.90,"U704_D":17.33,"U704_N":17.33},
+  {"date":"20-May","P703_D":10.02,"P703_N":10.02,"U704_D":17.20,"U704_N":17.20},
+  {"date":"21-May","P703_D":10.02,"P703_N":7.43,"U704_D":17.20,"U704_N":12.62},
+  {"date":"08-Jun","P703_D":2.85,"P703_N":4.46,"U704_D":14.48,"U704_N":23.89},
+  {"date":"09-Jun","P703_D":4.08,"P703_N":4.08,"U704_D":24.26,"U704_N":24.26},
+  {"date":"10-Jun","P703_D":4.21,"P703_N":4.21,"U704_D":24.13,"U704_N":24.13},
+  {"date":"11-Jun","P703_D":4.21,"P703_N":4.21,"U704_D":24.13,"U704_N":24.13},
+  {"date":"12-Jun","P703_D":4.21,"P703_N":3.84,"U704_D":24.13,"U704_N":22.77},
+  {"date":"15-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"16-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"17-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"18-Jun","P703_D":4.21,"P703_N":4.21,"U704_D":24.13,"U704_N":24.13},
+  {"date":"19-Jun","P703_D":4.21,"P703_N":3.84,"U704_D":24.13,"U704_N":22.77},
+  {"date":"22-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"23-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"24-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.26},
+  {"date":"25-Jun","P703_D":4.08,"P703_N":3.96,"U704_D":24.26,"U704_N":24.13},
+  {"date":"26-Jun","P703_D":4.21,"P703_N":4.08,"U704_D":24.13,"U704_N":24.13},
+  {"date":"01-Jul","P703_D":2.72,"P703_N":5.69,"U704_D":10.89,"U704_N":22.65},
+  {"date":"02-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"03-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"06-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"07-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"08-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"09-Jul","P703_D":5.20,"P703_N":5.32,"U704_D":22.28,"U704_N":23.02},
+  {"date":"10-Jul","P703_D":5.82,"P703_N":5.69,"U704_D":22.52,"U704_N":22.65},
+  {"date":"13-Jul","P703_D":5.82,"P703_N":5.69,"U704_D":22.52,"U704_N":22.65},
+  {"date":"14-Jul","P703_D":5.82,"P703_N":5.69,"U704_D":22.52,"U704_N":22.65},
+  {"date":"15-Jul","P703_D":5.82,"P703_N":5.69,"U704_D":22.52,"U704_N":22.65},
+  {"date":"16-Jul","P703_D":5.69,"P703_N":5.57,"U704_D":21.78,"U704_N":21.91},
+  {"date":"17-Jul","P703_D":5.82,"P703_N":5.69,"U704_D":22.52,"U704_N":22.65},
+  {"date":"20-Jul","P703_D":4.33,"P703_N":null,"U704_D":22.90,"U704_N":22.28},
+  {"date":"21-Jul","P703_D":null,"P703_N":null,"U704_D":22.28,"U704_N":21.53}
+];
+const monthlyAvg = [
+  {"month":"Jan","P703_D":4.33,"P703_N":4.34,"U704_D":22.81,"U704_N":23.63},
+  {"month":"Feb","P703_D":6.77,"P703_N":6.66,"U704_D":22.33,"U704_N":22.52},
+  {"month":"Mar","P703_D":6.86,"P703_N":6.88,"U704_D":21.08,"U704_N":20.94},
+  {"month":"Apr","P703_D":8.85,"P703_N":9.49,"U704_D":17.18,"U704_N":17.63},
+  {"month":"May","P703_D":8.95,"P703_N":9.56,"U704_D":15.59,"U704_N":16.66},
+  {"month":"Jun","P703_D":4.10,"P703_N":4.09,"U704_D":23.50,"U704_N":24.00},
+  {"month":"Jul","P703_D":5.22,"P703_N":5.51,"U704_D":21.61,"U704_N":22.65}
+];
+
+const SERIES_CFG = [
+  { key:'P703_D', label:'P703 Day',   color:'#3B82F6', group:'p703', shift:'day' },
+  { key:'P703_N', label:'P703 Night', color:'#93C5FD', group:'p703', shift:'night' },
+  { key:'U704_D', label:'U704 Day',   color:'#22C55E', group:'u704', shift:'day' },
+  { key:'U704_N', label:'U704 Night', color:'#86EFAC', group:'u704', shift:'night' },
+];
+
+let jphTrendChart, activeFilter = 'all';
+
+function initJph() {
+  buildJphKPI();
+  buildJphLegend();
+  buildJphTrend();
+  buildJphMonthCharts();
+  buildJphAlertChart();
+  buildJphMonthStrip();
+  renderJphTable();
+}
+
+function buildJphKPI() {
+  const allVals = daily.flatMap(d=>[d.P703_D,d.P703_N,d.U704_D,d.U704_N].filter(v=>v!==null));
+  const alertDays = daily.filter(d=>[d.P703_D,d.P703_N,d.U704_D,d.U704_N].some(v=>v>=THRESHOLD)).length;
+  const maxJph = Math.max(...allVals);
+  const maxDay = daily.find(d=>[d.P703_D,d.P703_N,d.U704_D,d.U704_N].includes(maxJph));
+  const p703All = daily.flatMap(d=>[d.P703_D,d.P703_N].filter(v=>v!==null));
+  const u704All = daily.flatMap(d=>[d.U704_D,d.U704_N].filter(v=>v!==null));
+  const avg703 = (p703All.reduce((a,b)=>a+b,0)/p703All.length).toFixed(2);
+  const avg704 = (u704All.reduce((a,b)=>a+b,0)/u704All.length).toFixed(2);
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi p703"><div class="kpi-label">P703 Avg JPH</div><div class="kpi-value">${avg703}</div><div class="kpi-sub">7 เดือน · Day + Night</div></div>
+    <div class="kpi u704"><div class="kpi-label">U704 Avg JPH</div><div class="kpi-value">${avg704}</div><div class="kpi-sub">7 เดือน · Day + Night</div></div>
+    <div class="kpi"><div class="kpi-label">Max JPH</div><div class="kpi-value" style="color:#F59E0B">${maxJph.toFixed(2)}</div><div class="kpi-sub">${maxDay?maxDay.date:'—'}</div></div>
+    <div class="kpi alert"><div class="kpi-label">Alert Days ≥ 23</div><div class="kpi-value">${alertDays}</div><div class="kpi-sub">จาก 112 วัน Production</div></div>`;
+}
+
+function buildJphLegend() {
+  document.getElementById('trendLegend').innerHTML = SERIES_CFG.map(s=>
+    `<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label}</div>`).join('');
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.className='filter-btn');
+  if(f==='p703') el.classList.add('active-p703');
+  else if(f==='u704') el.classList.add('active-u704');
+  else el.classList.add('active-all');
+  if(!jphTrendChart) return;
+  SERIES_CFG.forEach((s,i)=>{
+    let show = true;
+    if(f==='p703')  show = s.group==='p703';
+    if(f==='u704')  show = s.group==='u704';
+    if(f==='day')   show = s.shift==='day';
+    if(f==='night') show = s.shift==='night';
+    jphTrendChart.data.datasets[i].hidden = !show;
+  });
+  jphTrendChart.update();
+}
+
+function buildJphTrend() {
+  const datasets = SERIES_CFG.map(s=>({
+    label:s.label, data:daily.map(d=>d[s.key]),
+    borderColor:s.color, backgroundColor:'transparent', borderWidth:1.8,
+    pointRadius:daily.map(d=>d[s.key]!==null&&d[s.key]>=THRESHOLD?5:2),
+    pointBackgroundColor:daily.map(d=>d[s.key]!==null&&d[s.key]>=THRESHOLD?'#EF4444':s.color),
+    pointBorderColor:daily.map(d=>d[s.key]!==null&&d[s.key]>=THRESHOLD?'#EF4444':s.color),
+    tension:0.3, spanGaps:true,
+  }));
+  datasets.push({ label:'⚠ 23', data:daily.map(()=>THRESHOLD), borderColor:'#EF4444', borderWidth:1.5, borderDash:[6,4], pointRadius:0, backgroundColor:'transparent' });
+  jphTrendChart = new Chart(document.getElementById('trendChart'),{
+    type:'line', data:{ labels:daily.map(d=>d.date), datasets },
+    options:{
+      responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{display:false}, tooltip:{...TT, callbacks:{
+        afterBody:items=>{ const a=items.filter(i=>i.dataset.label!=='⚠ 23'&&i.parsed.y>=THRESHOLD); return a.length?[`⚠ ${a.length} series ≥ 23 JPH`]:[];}
+      }}},
+      scales:{ x:{...xAxis(),ticks:{...xAxis().ticks,maxTicksLimit:20}}, y:{...yAxis('JPH',30),min:0} }
+    }
+  });
+}
+
+function buildJphMonthCharts() {
+  const months = monthlyAvg.map(m=>m.month);
+  function make(id,k1,k2,c1,c2) {
+    new Chart(document.getElementById(id),{
+      type:'bar',
+      data:{ labels:months, datasets:[
+        {label:k1.replace('_',' '),data:monthlyAvg.map(m=>m[k1]),backgroundColor:c1+'CC',borderColor:c1,borderWidth:1.5,borderRadius:5},
+        {label:k2.replace('_',' '),data:monthlyAvg.map(m=>m[k2]),backgroundColor:c2+'88',borderColor:c2,borderWidth:1.5,borderRadius:5}
+      ]},
+      options:{ responsive:true,
+        plugins:{ legend:{labels:{color:AC,font:{size:11}}}, tooltip:{...TT,callbacks:{afterLabel:ctx=>ctx.parsed.y>=THRESHOLD?'  ⚠ เกิน Threshold':''}} },
+        scales:{ x:xAxis(), y:{...yAxis('Avg JPH',30),min:0} },
+        animation:{ onComplete(){ const ch=this,ctx=ch.ctx,y=ch.scales.y.getPixelForValue(THRESHOLD); ctx.save();ctx.beginPath();ctx.setLineDash([6,4]);ctx.strokeStyle='#EF4444';ctx.lineWidth=1.5;ctx.moveTo(ch.chartArea.left,y);ctx.lineTo(ch.chartArea.right,y);ctx.stroke();ctx.restore(); } }
+      }
+    });
+  }
+  make('p703MonthChart','P703_D','P703_N','#3B82F6','#93C5FD');
+  make('u704MonthChart','U704_D','U704_N','#22C55E','#86EFAC');
+}
+
+function buildJphAlertChart() {
+  const mm={Jan:[],Feb:[],Mar:[],Apr:[],May:[],Jun:[],Jul:[]};
+  daily.forEach(d=>{ const m=d.date.split('-')[1]; if(mm[m]) mm[m].push(d); });
+  const months=Object.keys(mm);
+  const cnt=(m,k)=>mm[m].filter(d=>d[k]!==null&&d[k]>=THRESHOLD).length;
+  new Chart(document.getElementById('alertChart'),{
+    type:'bar',
+    data:{ labels:months, datasets:[
+      {label:'P703 Day',   data:months.map(m=>cnt(m,'P703_D')),backgroundColor:'#3B82F699',borderColor:'#3B82F6',borderWidth:1.5,borderRadius:4},
+      {label:'P703 Night', data:months.map(m=>cnt(m,'P703_N')),backgroundColor:'#93C5FD88',borderColor:'#93C5FD',borderWidth:1.5,borderRadius:4},
+      {label:'U704 Day',   data:months.map(m=>cnt(m,'U704_D')),backgroundColor:'#22C55E99',borderColor:'#22C55E',borderWidth:1.5,borderRadius:4},
+      {label:'U704 Night', data:months.map(m=>cnt(m,'U704_N')),backgroundColor:'#86EFAC88',borderColor:'#86EFAC',borderWidth:1.5,borderRadius:4},
+    ]},
+    options:{ responsive:true, plugins:{legend:{labels:{color:AC,font:{size:11}}},tooltip:TT}, scales:{x:xAxis(),y:{...yAxis('วัน'),ticks:{...yAxis().ticks,stepSize:2}}} }
+  });
+}
+
+let activeMonth='all';
+const MONTHS_LIST=['all','Jan','Feb','Mar','Apr','May','Jun','Jul'];
+const MONTH_LABELS=['ทั้งหมด','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม'];
+function buildJphMonthStrip() {
+  document.getElementById('monthStrip').innerHTML=MONTHS_LIST.map((m,i)=>
+    `<div class="month-badge${m==='all'?' active':''}" onclick="filterJphTable('${m}',this)">${MONTH_LABELS[i]}</div>`).join('');
+}
+function filterJphTable(m,el) {
+  activeMonth=m;
+  document.querySelectorAll('.month-badge').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderJphTable();
+}
+function fmtJph(v) {
+  if(v===null||v===undefined) return '<span class="val-null">—</span>';
+  return `<span class="${v>=THRESHOLD?'val-red':'val-normal'}">${v.toFixed(2)}</span>`;
+}
+function renderJphTable() {
+  const f=activeMonth==='all'?daily:daily.filter(d=>d.date.endsWith('-'+activeMonth));
+  document.getElementById('jphTableBody').innerHTML=f.map(d=>`<tr>
+    <td class="left mono" style="font-weight:600;color:var(--text-dim)">${d.date}</td>
+    <td>${fmtJph(d.P703_D)}</td><td>${fmtJph(d.P703_N)}</td>
+    <td>${fmtJph(d.U704_D)}</td><td>${fmtJph(d.U704_N)}</td>
+  </tr>`).join('');
+}
+
+// ══════════════════════════════════════
+// ── PAGE 2 · BMPR DATA & CHARTS ───────
+// ══════════════════════════════════════
+const APPC=2008, MPPC=2192, THRESH_JPH=23;
+const weekly=[
+  {"week":"22/06","vol_sum":1694,"vol_aat":1634,"vol_hpuda":60,"jph":25,"vpd5":338.8,"vpd6":282,"diff_appc":314,"diff_mppc":498},
+  {"week":"29/06","vol_sum":1061,"vol_aat":1001,"vol_hpuda":60,"jph":21,"vpd5":212.2,"vpd6":177,"diff_appc":947,"diff_mppc":1131},
+  {"week":"06/07","vol_sum":1908,"vol_aat":1860,"vol_hpuda":48,"jph":23,"vpd5":381.6,"vpd6":318,"diff_appc":100,"diff_mppc":284},
+  {"week":"13/07","vol_sum":1904,"vol_aat":1844,"vol_hpuda":60,"jph":23,"vpd5":380.8,"vpd6":317,"diff_appc":104,"diff_mppc":288},
+  {"week":"20/07","vol_sum":712,"vol_aat":628,"vol_hpuda":84,"jph":8,"vpd5":142.4,"vpd6":119,"diff_appc":1296,"diff_mppc":1480},
+  {"week":"27/07","vol_sum":120,"vol_aat":0,"vol_hpuda":120,"jph":0,"vpd5":24,"vpd6":20,"diff_appc":1888,"diff_mppc":2072},
+  {"week":"03/08","vol_sum":1430,"vol_aat":1286,"vol_hpuda":144,"jph":16,"vpd5":286,"vpd6":238,"diff_appc":578,"diff_mppc":762},
+  {"week":"10/08","vol_sum":1639,"vol_aat":1507,"vol_hpuda":132,"jph":19,"vpd5":327.8,"vpd6":273,"diff_appc":369,"diff_mppc":553},
+  {"week":"17/08","vol_sum":1459,"vol_aat":1339,"vol_hpuda":120,"jph":17,"vpd5":291.8,"vpd6":243,"diff_appc":549,"diff_mppc":733},
+  {"week":"24/08","vol_sum":1121,"vol_aat":1049,"vol_hpuda":72,"jph":13,"vpd5":224.2,"vpd6":187,"diff_appc":887,"diff_mppc":1071},
+  {"week":"31/08","vol_sum":1491,"vol_aat":1491,"vol_hpuda":0,"jph":18,"vpd5":298.2,"vpd6":249,"diff_appc":517,"diff_mppc":701},
+  {"week":"07/09","vol_sum":2065,"vol_aat":1981,"vol_hpuda":84,"jph":25,"vpd5":413,"vpd6":344,"diff_appc":-57,"diff_mppc":127},
+  {"week":"14/09","vol_sum":2065,"vol_aat":1969,"vol_hpuda":96,"jph":24,"vpd5":413,"vpd6":344,"diff_appc":-57,"diff_mppc":127},
+  {"week":"21/09","vol_sum":2055,"vol_aat":1983,"vol_hpuda":72,"jph":25,"vpd5":411,"vpd6":343,"diff_appc":-47,"diff_mppc":137},
+  {"week":"28/09","vol_sum":2035,"vol_aat":1915,"vol_hpuda":120,"jph":24,"vpd5":407,"vpd6":339,"diff_appc":-27,"diff_mppc":157},
+  {"week":"05/10","vol_sum":2244,"vol_aat":2124,"vol_hpuda":120,"jph":26,"vpd5":448.8,"vpd6":374,"diff_appc":-236,"diff_mppc":-52},
+  {"week":"12/10","vol_sum":2059,"vol_aat":1915,"vol_hpuda":144,"jph":24,"vpd5":411.8,"vpd6":343,"diff_appc":-51,"diff_mppc":133},
+  {"week":"19/10","vol_sum":1618,"vol_aat":1534,"vol_hpuda":84,"jph":19,"vpd5":323.6,"vpd6":270,"diff_appc":390,"diff_mppc":574},
+  {"week":"26/10","vol_sum":1949,"vol_aat":1901,"vol_hpuda":48,"jph":24,"vpd5":389.8,"vpd6":325,"diff_appc":59,"diff_mppc":243},
+  {"week":"02/11","vol_sum":2580,"vol_aat":2448,"vol_hpuda":132,"jph":30,"vpd5":516,"vpd6":430,"diff_appc":-572,"diff_mppc":-388},
+  {"week":"09/11","vol_sum":2151,"vol_aat":1995,"vol_hpuda":156,"jph":25,"vpd5":430.2,"vpd6":359,"diff_appc":-143,"diff_mppc":41},
+  {"week":"16/11","vol_sum":2012,"vol_aat":1904,"vol_hpuda":108,"jph":24,"vpd5":402.4,"vpd6":335,"diff_appc":-4,"diff_mppc":180},
+  {"week":"23/11","vol_sum":1946,"vol_aat":1886,"vol_hpuda":60,"jph":23,"vpd5":389.2,"vpd6":324,"diff_appc":62,"diff_mppc":246},
+  {"week":"30/11","vol_sum":2338,"vol_aat":2278,"vol_hpuda":60,"jph":28,"vpd5":467.6,"vpd6":390,"diff_appc":-330,"diff_mppc":-146}
+];
+const parts=[
+  {"suffix":"AV5G9Z","weekly_sum":[285,238,240,216,92,48,314,403,422,136,424,620,620,268,291,503,505,384,404,603,479,464,427,358]},
+  {"suffix":"AV525D","weekly_sum":[69,194,324,376,42,0,302,287,301,69,463,593,563,62,179,486,439,341,419,530,433,413,399,335]},
+  {"suffix":"AV542A","weekly_sum":[138,27,83,54,68,0,69,85,88,60,117,139,140,181,113,139,119,100,120,170,126,128,129,150]},
+  {"suffix":"AV5A4D","weekly_sum":[181,83,144,30,45,72,157,39,42,72,24,60,92,189,222,148,106,71,102,121,179,105,92,93]},
+  {"suffix":"BAB5A4D","weekly_sum":[90,89,189,159,47,0,73,108,50,45,37,48,52,166,165,100,95,84,96,138,110,105,109,166]},
+  {"suffix":"BAB542A","weekly_sum":[104,55,161,159,41,0,51,69,38,54,22,43,40,111,152,81,66,53,70,100,86,80,79,144]},
+  {"suffix":"CAA542A","weekly_sum":[124,26,46,116,69,0,52,72,68,108,49,75,72,112,78,86,78,67,83,94,71,66,72,111]},
+  {"suffix":"CAA5G9Z","weekly_sum":[73,25,24,17,31,0,56,75,68,106,50,82,75,88,62,93,90,75,89,89,76,75,76,127]},
+  {"suffix":"AV538P","weekly_sum":[69,16,53,28,44,0,36,39,40,32,49,57,71,139,103,70,65,46,69,126,82,83,93,95]},
+  {"suffix":"BAB538P","weekly_sum":[97,62,107,124,21,0,40,55,38,58,13,37,26,103,107,64,60,53,54,49,65,58,51,111]}
+];
+const wks = weekly.map(w=>w.week);
+const PAL=['#58A6FF','#3FB950','#F0883E','#BC8CFF','#E3B341','#F85149','#79C0FF','#56D364','#FFA657','#D2A8FF'];
+
+let suffixChart=null;
+
+function initBmpr() {
+  buildBmprKPI();
+  buildVolChart();
+  buildBmprJphChart();
+  buildVpdChart();
+  buildDiffChart();
+  buildSuffixChart('sum');
+  buildBmprTable();
+}
+
+function buildBmprKPI() {
+  const totalVol=weekly.reduce((s,w)=>s+w.vol_sum,0);
+  const avgVol=Math.round(totalVol/weekly.length);
+  const avgJph=(weekly.reduce((s,w)=>s+w.jph,0)/weekly.length).toFixed(1);
+  const maxVol=Math.max(...weekly.map(w=>w.vol_sum));
+  const minVol=Math.min(...weekly.map(w=>w.vol_sum));
+  const overAppc=weekly.filter(w=>w.diff_appc<0).length;
+  const utiliz=Math.round(avgVol/APPC*100);
+  document.getElementById('kpiGrid').innerHTML=`
+    <div class="kpib blue"><div class="kpib-label">Avg Vol/Week</div><div class="kpib-val">${avgVol.toLocaleString()}</div><div class="kpib-sub">APPC 2,008 · MPPC 2,192</div></div>
+    <div class="kpib green"><div class="kpib-label">Avg JPH</div><div class="kpib-val">${avgJph}</div><div class="kpib-sub">Target 23 JPH</div></div>
+    <div class="kpib orange"><div class="kpib-label">Max / Min Vol</div><div class="kpib-val">${maxVol.toLocaleString()}</div><div class="kpib-sub">Min: ${minVol.toLocaleString()}</div></div>
+    <div class="kpib red"><div class="kpib-label">Over APPC Weeks</div><div class="kpib-val">${overAppc}</div><div class="kpib-sub">จาก 24 สัปดาห์</div></div>
+    <div class="kpib purple"><div class="kpib-label">Avg Utilization</div><div class="kpib-val">${utiliz}%</div><div class="kpib-sub">vs APPC</div></div>`;
+}
+
+function buildVolChart() {
+  new Chart(document.getElementById('volWeekChart'),{
+    data:{ labels:wks, datasets:[
+      {type:'bar',label:'AAT',data:weekly.map(w=>w.vol_aat),backgroundColor:'rgba(88,166,255,.75)',borderColor:'#58A6FF',borderWidth:1,borderRadius:3,stack:'v'},
+      {type:'bar',label:'HPUDA',data:weekly.map(w=>w.vol_hpuda),backgroundColor:'rgba(63,185,80,.75)',borderColor:'#3FB950',borderWidth:1,borderRadius:3,stack:'v'},
+      {type:'line',label:'APPC',data:wks.map(()=>APPC),borderColor:'#58A6FF',borderWidth:1.5,borderDash:[6,4],pointRadius:0,backgroundColor:'transparent'},
+      {type:'line',label:'MPPC',data:wks.map(()=>MPPC),borderColor:'#3FB950',borderWidth:1.5,borderDash:[6,4],pointRadius:0,backgroundColor:'transparent'},
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:TT},
+      scales:{ x:{...xAxis(),stacked:true}, y:{...yAxis('Volume'),stacked:true} }
+    }
+  });
+}
+
+function buildBmprJphChart() {
+  new Chart(document.getElementById('jphChart'),{
+    type:'bar',
+    data:{ labels:wks, datasets:[{ label:'JPH',
+      data:weekly.map(w=>w.jph),
+      backgroundColor:weekly.map(w=>w.jph>=THRESH_JPH?'rgba(248,81,73,.8)':'rgba(188,140,255,.75)'),
+      borderColor:weekly.map(w=>w.jph>=THRESH_JPH?'#F85149':'#BC8CFF'),
+      borderWidth:1, borderRadius:4
+    }]},
+    options:{ responsive:true, plugins:{legend:{display:false},tooltip:TT},
+      scales:{x:xAxis(),y:{...yAxis('JPH',30)}},
+      animation:{ onComplete(){ const ch=this,ctx=ch.ctx,y=ch.scales.y.getPixelForValue(THRESH_JPH);
+        ctx.save();ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle='#F85149';ctx.lineWidth=1.5;
+        ctx.moveTo(ch.chartArea.left,y);ctx.lineTo(ch.chartArea.right,y);ctx.stroke();
+        ctx.fillStyle='#F85149';ctx.font='10px IBM Plex Mono';ctx.fillText('23',ch.chartArea.right+4,y+4);
+        ctx.restore();
+      }}
+    }
+  });
+}
+
+function buildVpdChart() {
+  new Chart(document.getElementById('vpdChart'),{
+    type:'bar',
+    data:{ labels:wks, datasets:[
+      {label:'VPD/5',data:weekly.map(w=>w.vpd5),backgroundColor:'rgba(240,136,62,.75)',borderColor:'#F0883E',borderWidth:1,borderRadius:4},
+      {label:'VPD/6',data:weekly.map(w=>w.vpd6),backgroundColor:'rgba(227,179,65,.6)',borderColor:'#E3B341',borderWidth:1,borderRadius:4}
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:TT}, scales:{x:xAxis(),y:yAxis('Units/Day')} }
+  });
+}
+
+function buildDiffChart() {
+  new Chart(document.getElementById('diffChart'),{
+    type:'bar',
+    data:{ labels:wks, datasets:[
+      {label:'Δ APPC',data:weekly.map(w=>w.diff_appc),backgroundColor:weekly.map(w=>w.diff_appc<0?'rgba(248,81,73,.75)':'rgba(88,166,255,.65)'),borderColor:weekly.map(w=>w.diff_appc<0?'#F85149':'#58A6FF'),borderWidth:1,borderRadius:3},
+      {label:'Δ MPPC',data:weekly.map(w=>w.diff_mppc),backgroundColor:weekly.map(w=>w.diff_mppc<0?'rgba(248,81,73,.5)':'rgba(63,185,80,.55)'),borderColor:weekly.map(w=>w.diff_mppc<0?'#F85149':'#3FB950'),borderWidth:1,borderRadius:3}
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{...TT,callbacks:{afterLabel:ctx=>ctx.parsed.y<0?'  ⚠ เกิน Capacity':'  ✓ มี Buffer'}}},
+      scales:{x:xAxis(),y:yAxis('Diff')}
+    }
+  });
+}
+
+function buildSuffixChart(mode) {
+  const key=mode==='sum'?'weekly_sum':mode==='aat'?'weekly_aat':'weekly_hpuda';
+  const datasets=parts.map((p,i)=>({
+    label:p.suffix, data:p[key],
+    backgroundColor:PAL[i]+'BB', borderColor:PAL[i], borderWidth:1, borderRadius:2, stack:'p'
+  }));
+  if(suffixChart) suffixChart.destroy();
+  suffixChart=new Chart(document.getElementById('suffixChart'),{
+    type:'bar', data:{labels:wks,datasets},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{display:true,position:'right',labels:{color:AC,font:{size:10},boxWidth:11,padding:7}}, tooltip:TT },
+      scales:{ x:{...xAxis(),stacked:true}, y:{...yAxis('Volume'),stacked:true} }
+    }
+  });
+}
+
+function setSuffixMode(mode,el) {
+  document.querySelectorAll('#suffixTab .tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildSuffixChart(mode);
+}
+
+function buildBmprTable() {
+  document.getElementById('bmprTableBody').innerHTML=weekly.map(w=>{
+    const util=Math.round(w.vol_sum/APPC*100);
+    const bw=Math.min(util,100);
+    const bc=util>=100?'#F85149':util>=85?'#F0883E':'#3FB950';
+    return `<tr>
+      <td class="left mono" style="font-weight:600">${w.week}</td>
+      <td class="mono">${w.vol_sum.toLocaleString()}</td>
+      <td><span class="tag tag-aat">${w.vol_aat.toLocaleString()}</span></td>
+      <td><span class="tag tag-hpuda">${w.vol_hpuda}</span></td>
+      <td class="mono" style="${w.jph>=THRESH_JPH?'color:#F85149;font-weight:700':''}">${w.jph}</td>
+      <td class="mono">${w.vpd5}</td>
+      <td class="mono">${w.vpd6}</td>
+      <td class="${w.diff_appc<0?'tag-neg':'tag-pos'}">${w.diff_appc>0?'+':''}${w.diff_appc}</td>
+      <td class="${w.diff_mppc<0?'tag-neg':'tag-pos'}">${w.diff_mppc>0?'+':''}${w.diff_mppc}</td>
+      <td style="min-width:75px">
+        <div style="font-size:10px;color:${bc};font-family:'IBM Plex Mono';margin-bottom:2px">${util}%</div>
+        <div class="cap-wrap"><div class="cap-bar" style="width:${bw}%;background:${bc}"></div></div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+
+// ── PAGE 3 · BMPR FRT DATA ─────────────
+const APPC_FRT=2056, MPPC_FRT=2242;
+const weeklyFrt=[
+  {"week":"22/06","vol_sum":1555,"vol_aat":1495,"vol_other":0,"jphs":23,"vpd5":311,"vpd6":259,"diff_appc":501,"diff_mppc":687},
+  {"week":"29/06","vol_sum":1046,"vol_aat":974,"vol_other":0,"jphs":20,"vpd5":209.2,"vpd6":174,"diff_appc":1010,"diff_mppc":1196},
+  {"week":"06/07","vol_sum":1848,"vol_aat":1800,"vol_other":0,"jphs":22,"vpd5":369.6,"vpd6":308,"diff_appc":208,"diff_mppc":394},
+  {"week":"13/07","vol_sum":1844,"vol_aat":1772,"vol_other":0,"jphs":22,"vpd5":368.8,"vpd6":307,"diff_appc":212,"diff_mppc":398},
+  {"week":"20/07","vol_sum":698,"vol_aat":602,"vol_other":0,"jphs":19,"vpd5":139.6,"vpd6":116,"diff_appc":1358,"diff_mppc":1544},
+  {"week":"27/07","vol_sum":108,"vol_aat":0,"vol_other":0,"jphs":0,"vpd5":21.6,"vpd6":18,"diff_appc":1948,"diff_mppc":2134},
+  {"week":"03/08","vol_sum":1297,"vol_aat":1165,"vol_other":0,"jphs":14,"vpd5":259.4,"vpd6":216,"diff_appc":759,"diff_mppc":945},
+  {"week":"10/08","vol_sum":1539,"vol_aat":1419,"vol_other":0,"jphs":18,"vpd5":307.8,"vpd6":257,"diff_appc":517,"diff_mppc":703},
+  {"week":"17/08","vol_sum":1403,"vol_aat":1271,"vol_other":0,"jphs":16,"vpd5":280.6,"vpd6":234,"diff_appc":653,"diff_mppc":839},
+  {"week":"24/08","vol_sum":975,"vol_aat":915,"vol_other":0,"jphs":11,"vpd5":195,"vpd6":163,"diff_appc":1081,"diff_mppc":1267},
+  {"week":"31/08","vol_sum":1418,"vol_aat":1382,"vol_other":0,"jphs":17,"vpd5":283.6,"vpd6":236,"diff_appc":638,"diff_mppc":824},
+  {"week":"07/09","vol_sum":1918,"vol_aat":1846,"vol_other":0,"jphs":23,"vpd5":383.6,"vpd6":320,"diff_appc":138,"diff_mppc":324},
+  {"week":"14/09","vol_sum":1905,"vol_aat":1833,"vol_other":0,"jphs":23,"vpd5":381,"vpd6":318,"diff_appc":151,"diff_mppc":337},
+  {"week":"21/09","vol_sum":1925,"vol_aat":1829,"vol_other":0,"jphs":23,"vpd5":385,"vpd6":321,"diff_appc":131,"diff_mppc":317},
+  {"week":"28/09","vol_sum":1873,"vol_aat":1765,"vol_other":0,"jphs":22,"vpd5":374.6,"vpd6":312,"diff_appc":183,"diff_mppc":369},
+  {"week":"05/10","vol_sum":2126,"vol_aat":1994,"vol_other":0,"jphs":25,"vpd5":425.2,"vpd6":354,"diff_appc":-70,"diff_mppc":116},
+  {"week":"12/10","vol_sum":1943,"vol_aat":1811,"vol_other":0,"jphs":22,"vpd5":388.6,"vpd6":324,"diff_appc":113,"diff_mppc":299},
+  {"week":"19/10","vol_sum":1500,"vol_aat":1416,"vol_other":0,"jphs":18,"vpd5":300,"vpd6":250,"diff_appc":556,"diff_mppc":742},
+  {"week":"26/10","vol_sum":1798,"vol_aat":1750,"vol_other":0,"jphs":22,"vpd5":359.6,"vpd6":300,"diff_appc":258,"diff_mppc":444},
+  {"week":"02/11","vol_sum":2417,"vol_aat":2285,"vol_other":0,"jphs":28,"vpd5":483.4,"vpd6":403,"diff_appc":-361,"diff_mppc":-175},
+  {"week":"09/11","vol_sum":2035,"vol_aat":1879,"vol_other":0,"jphs":23,"vpd5":407,"vpd6":339,"diff_appc":21,"diff_mppc":207}
+];
+const partsFrt=[
+  {"suffix":"AEP5G9Z","weekly_sum":[79,185,170,146,23,0,234,269,278,111,344,521,490,44,168,385,308,224,275,427,294]},
+  {"suffix":"AEP525D","weekly_sum":[53,173,220,339,29,0,206,221,240,41,321,456,425,38,152,349,307,239,304,394,315]},
+  {"suffix":"RS5G9Z","weekly_sum":[208,44,64,82,66,0,52,145,139,88,56,58,72,244,138,132,164,101,108,162,168]},
+  {"suffix":"KR5G9Z","weekly_sum":[38,50,108,81,57,12,74,91,83,38,80,99,96,101,91,119,110,133,99,128,103]},
+  {"suffix":"AEP542A","weekly_sum":[128,38,73,133,45,0,70,97,91,95,69,135,124,47,98,94,84,71,89,102,85]},
+  {"suffix":"RS5A4D","weekly_sum":[106,56,136,86,64,84,99,27,28,49,24,38,61,188,113,84,107,50,79,107,151]},
+  {"suffix":"RS542A","weekly_sum":[104,31,83,75,102,0,45,30,33,62,34,36,50,187,105,93,80,66,86,118,96]},
+  {"suffix":"AEP5A4D","weekly_sum":[38,50,63,54,9,0,31,66,45,89,12,55,80,96,184,112,48,77,97,101,80]},
+  {"suffix":"KR525D","weekly_sum":[17,32,108,87,26,0,79,83,59,17,73,71,64,54,63,101,79,68,75,107,88]},
+  {"suffix":"AEP55GR","weekly_sum":[37,59,91,137,23,0,29,57,45,49,35,58,54,58,72,88,83,63,92,89,83]}
+];
+const wksFrt = weeklyFrt.map(w=>w.week);
+let frtSuffixChart = null;
+
+function initFrt() {
+  buildFrtKPI();
+  buildFrtVolChart();
+  buildFrtJphChart();
+  buildFrtVpdChart();
+  buildFrtDiffChart();
+  buildFrtSuffixChart('sum');
+  buildFrtTable();
+}
+
+function buildFrtKPI() {
+  const act = weeklyFrt.filter(w=>w.vol_sum>0);
+  const avgVol = Math.round(act.reduce((s,w)=>s+w.vol_sum,0)/act.length);
+  const avgJph = (act.reduce((s,w)=>s+w.jphs,0)/act.length).toFixed(1);
+  const maxVol = Math.max(...weeklyFrt.map(w=>w.vol_sum));
+  const overAppc = weeklyFrt.filter(w=>w.diff_appc<0).length;
+  const utiliz = Math.round(avgVol/APPC_FRT*100);
+  document.getElementById('kpiGridFrt').innerHTML=`
+    <div class="kpib blue"><div class="kpib-label">Avg Vol/Week</div><div class="kpib-val">${avgVol.toLocaleString()}</div><div class="kpib-sub">APPC 2,056 · MPPC 2,242</div></div>
+    <div class="kpib green"><div class="kpib-label">Avg JPH</div><div class="kpib-val">${avgJph}</div><div class="kpib-sub">Target 23 JPH</div></div>
+    <div class="kpib orange"><div class="kpib-label">Max Vol/Week</div><div class="kpib-val">${maxVol.toLocaleString()}</div><div class="kpib-sub">Peak Week</div></div>
+    <div class="kpib red"><div class="kpib-label">Over APPC Weeks</div><div class="kpib-val">${overAppc}</div><div class="kpib-sub">จาก 31 สัปดาห์</div></div>
+    <div class="kpib purple"><div class="kpib-label">Avg Utilization</div><div class="kpib-val">${utiliz}%</div><div class="kpib-sub">vs APPC</div></div>`;
+}
+
+function buildFrtVolChart() {
+  new Chart(document.getElementById('frtVolChart'),{
+    data:{ labels:wksFrt, datasets:[
+      {type:'bar',label:'AAT',data:weeklyFrt.map(w=>w.vol_aat),backgroundColor:'rgba(88,166,255,.75)',borderColor:'#58A6FF',borderWidth:1,borderRadius:3,stack:'v'},
+      {type:'bar',label:'HPUDA',data:weeklyFrt.map(w=>w.vol_other),backgroundColor:'rgba(240,136,62,.75)',borderColor:'#F0883E',borderWidth:1,borderRadius:3,stack:'v'},
+      {type:'line',label:'APPC',data:wksFrt.map(()=>APPC_FRT),borderColor:'#58A6FF',borderWidth:1.5,borderDash:[6,4],pointRadius:0,backgroundColor:'transparent'},
+      {type:'line',label:'MPPC',data:wksFrt.map(()=>MPPC_FRT),borderColor:'#3FB950',borderWidth:1.5,borderDash:[6,4],pointRadius:0,backgroundColor:'transparent'},
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:TT},
+      scales:{ x:{...xAxis(),stacked:true,ticks:{...xAxis().ticks,maxTicksLimit:16}}, y:{...yAxis('Volume'),stacked:true} }
+    }
+  });
+}
+
+function buildFrtJphChart() {
+  new Chart(document.getElementById('frtJphChart'),{
+    type:'bar',
+    data:{ labels:wksFrt, datasets:[{label:'JPH',
+      data:weeklyFrt.map(w=>w.jphs),
+      backgroundColor:weeklyFrt.map(w=>w.jphs>=THRESH_JPH?'rgba(248,81,73,.8)':'rgba(188,140,255,.75)'),
+      borderColor:weeklyFrt.map(w=>w.jphs>=THRESH_JPH?'#F85149':'#BC8CFF'),
+      borderWidth:1,borderRadius:4
+    }]},
+    options:{ responsive:true, plugins:{legend:{display:false},tooltip:TT},
+      scales:{x:{...xAxis(),ticks:{...xAxis().ticks,maxTicksLimit:12}},y:{...yAxis('JPH',32)}},
+      animation:{ onComplete(){ const ch=this,ctx=ch.ctx,y=ch.scales.y.getPixelForValue(THRESH_JPH);
+        ctx.save();ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle='#F85149';ctx.lineWidth=1.5;
+        ctx.moveTo(ch.chartArea.left,y);ctx.lineTo(ch.chartArea.right,y);ctx.stroke();
+        ctx.fillStyle='#F85149';ctx.font='10px IBM Plex Mono';ctx.fillText('23',ch.chartArea.right+4,y+4);
+        ctx.restore();
+      }}
+    }
+  });
+}
+
+function buildFrtVpdChart() {
+  new Chart(document.getElementById('frtVpdChart'),{
+    type:'bar',
+    data:{ labels:wksFrt, datasets:[
+      {label:'VPD/5',data:weeklyFrt.map(w=>w.vpd5),backgroundColor:'rgba(240,136,62,.75)',borderColor:'#F0883E',borderWidth:1,borderRadius:4},
+      {label:'VPD/6',data:weeklyFrt.map(w=>w.vpd6),backgroundColor:'rgba(227,179,65,.6)',borderColor:'#E3B341',borderWidth:1,borderRadius:4}
+    ]},
+    options:{ responsive:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:TT},
+      scales:{x:{...xAxis(),ticks:{...xAxis().ticks,maxTicksLimit:12}},y:yAxis('Units/Day')}
+    }
+  });
+}
+
+function buildFrtDiffChart() {
+  new Chart(document.getElementById('frtDiffChart'),{
+    type:'bar',
+    data:{ labels:wksFrt, datasets:[
+      {label:'Δ APPC',data:weeklyFrt.map(w=>w.diff_appc),backgroundColor:weeklyFrt.map(w=>w.diff_appc<0?'rgba(248,81,73,.75)':'rgba(88,166,255,.65)'),borderColor:weeklyFrt.map(w=>w.diff_appc<0?'#F85149':'#58A6FF'),borderWidth:1,borderRadius:3},
+      {label:'Δ MPPC',data:weeklyFrt.map(w=>w.diff_mppc),backgroundColor:weeklyFrt.map(w=>w.diff_mppc<0?'rgba(248,81,73,.5)':'rgba(63,185,80,.55)'),borderColor:weeklyFrt.map(w=>w.diff_mppc<0?'#F85149':'#3FB950'),borderWidth:1,borderRadius:3}
+    ]},
+    options:{ responsive:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{...TT,callbacks:{afterLabel:ctx=>ctx.parsed.y<0?'  ⚠ เกิน Capacity':'  ✓ มี Buffer'}}},
+      scales:{x:{...xAxis(),ticks:{...xAxis().ticks,maxTicksLimit:16}},y:yAxis('Diff')}
+    }
+  });
+}
+
+function buildFrtSuffixChart(mode) {
+  const key=mode==='sum'?'weekly_sum':mode==='aat'?'weekly_aat':'weekly_hpuda';
+  const ds=partsFrt.map((p,i)=>({label:p.suffix,data:p[key],backgroundColor:PAL[i%PAL.length]+'BB',borderColor:PAL[i%PAL.length],borderWidth:1,borderRadius:2,stack:'p'}));
+  if(frtSuffixChart) frtSuffixChart.destroy();
+  frtSuffixChart=new Chart(document.getElementById('frtSuffixChart'),{
+    type:'bar', data:{labels:wksFrt,datasets:ds},
+    options:{ responsive:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,position:'right',labels:{color:AC,font:{size:10},boxWidth:11,padding:7}},tooltip:TT},
+      scales:{x:{...xAxis(),stacked:true,ticks:{...xAxis().ticks,maxTicksLimit:16}},y:{...yAxis('Volume'),stacked:true}}
+    }
+  });
+}
+
+function setFrtSuffixMode(mode,el) {
+  document.querySelectorAll('#frtSuffixTab .tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildFrtSuffixChart(mode);
+}
+
+function buildFrtTable() {
+  document.getElementById('frtTableBody').innerHTML=weeklyFrt.map(w=>{
+    const util=w.vol_sum>0?Math.round(w.vol_sum/APPC_FRT*100):0;
+    const bw=Math.min(util,100);
+    const bc=util>=100?'#F85149':util>=85?'#F0883E':'#3FB950';
+    return `<tr>
+      <td class="left mono" style="font-weight:600">${w.week}</td>
+      <td class="mono">${w.vol_sum.toLocaleString()}</td>
+      <td><span class="tag tag-aat">${w.vol_aat.toLocaleString()}</span></td>
+      <td><span class="tag" style="background:rgba(240,136,62,.15);color:#F0883E">${w.vol_other}</span></td>
+      <td class="mono" style="${w.jphs>=THRESH_JPH?'color:#F85149;font-weight:700':''}">${w.jphs}</td>
+      <td class="mono">${w.vpd5}</td>
+      <td class="mono">${w.vpd6}</td>
+      <td class="${w.diff_appc<0?'tag-neg':'tag-pos'}">${w.diff_appc>0?'+':''}${w.diff_appc}</td>
+      <td class="${w.diff_mppc<0?'tag-neg':'tag-pos'}">${w.diff_mppc>0?'+':''}${w.diff_mppc}</td>
+      <td style="min-width:75px">
+        ${w.vol_sum>0?`<div style="font-size:10px;color:${bc};font-family:'IBM Plex Mono';margin-bottom:2px">${util}%</div><div class="cap-wrap"><div class="cap-bar" style="width:${bw}%;background:${bc}"></div></div>`:'<span style="color:#444;font-size:10px">—</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════
+initJph();
+</script>
+</body>
+</html>
